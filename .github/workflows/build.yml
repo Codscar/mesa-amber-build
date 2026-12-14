@@ -1,0 +1,43 @@
+name: Build mesa-amber for Debian 13
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container:
+      image: debian:trixie
+
+    steps:
+      - name: Install base tools
+        run: |
+          apt-get update
+          apt-get install -y git devscripts equivs wget ca-certificates
+
+      - name: Clone mesa-amber from Debian salsa
+        run: |
+          git clone https://salsa.debian.org/xorg-team/lib/mesa-amber.git
+          cd mesa-amber
+          git log --oneline -5
+
+      - name: Install build dependencies
+        run: |
+          cd mesa-amber
+          mk-build-deps --install --tool "apt-get -y --no-install-recommends" debian/control
+          rm -f mesa-amber-build-deps_*.deb
+
+      - name: Build package
+        run: |
+          cd mesa-amber
+          DEB_BUILD_OPTIONS="nocheck parallel=$(nproc)" debuild -us -uc -b 2>&1 | tail -20
+
+      - name: List built packages
+        run: ls -lh *.deb
+
+      - name: Upload .deb artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: mesa-amber-debs
+          path: "*.deb"
+          retention-days: 7
