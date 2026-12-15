@@ -30,20 +30,10 @@ jobs:
       - name: Enable i915 classic driver in build config
         run: |
           cd mesa-amber
-          echo "=== dri-drivers lines in debian/rules ==="
-          grep -n "dri.drivers\|dri-drivers\|gallium\|DRI" debian/rules | head -20
-          echo "=== patching ==="
-          # Try all known patterns
-          sed -i 's/dri-drivers=i965/dri-drivers=i915,i965/g' debian/rules
-          sed -i 's/dri-drivers=\x27i965\x27/dri-drivers=\x27i915,i965\x27/g' debian/rules
-          sed -i 's/-Ddri-drivers=i965/-Ddri-drivers=i915,i965/g' debian/rules
-          # If not found, append override to meson call
-          if ! grep -q "i915" debian/rules; then
-            echo "Pattern not found, using DEB_MESON_EXTRAS override"
-            sed -i 's/dh_auto_configure/DEB_MESON_EXTRAS="-Ddri-drivers=i915,i965" dh_auto_configure/' debian/rules || true
-          fi
+          # Add i915 alongside i965 in DRI_DRIVERS variable
+          sed -i 's/DRI_DRIVERS += i965/DRI_DRIVERS += i965 i915/' debian/rules
           echo "=== result ==="
-          grep -n "dri.drivers\|i915\|DRI\|MESON" debian/rules | head -20
+          grep -n "i915\|i965\|DRI_DRIVERS" debian/rules | head -10
 
       - name: Build package
         run: |
