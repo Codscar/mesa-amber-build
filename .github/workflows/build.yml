@@ -49,3 +49,28 @@ jobs:
           name: mesa-amber-debs
           path: "*.deb"
           retention-days: 7
+
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: mesa-amber-debs
+          path: debs
+
+      - name: Publish the four runtime packages as a release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          cd debs
+          files=$(ls libglapi-amber_*.deb libgl1-amber-dri_*.deb libegl-amber0_*.deb libglx-amber0_*.deb)
+          sha256sum $files > SHA256SUMS
+          gh release create "amber-${{ github.run_number }}" $files SHA256SUMS \
+            --target "${{ github.sha }}" \
+            --title "mesa-amber con i915 (build ${{ github.run_number }})" \
+            --notes "Paquetes amd64 para Debian 13 compilados por este workflow."
